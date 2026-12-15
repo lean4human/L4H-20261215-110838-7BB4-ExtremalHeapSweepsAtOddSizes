@@ -9,5 +9,33 @@
   "harness_revision": "4b61356bc65d05ed90cee2f342db5cae1e8c2381",
   "repository": "lean4human/L4H-20261215-110838-7BB4-ExtremalHeapSweepsAtOddSizes",
   "schema": "mathesis.paper-targets.v1",
-  "targets": {}
+  "targets": {
+    "proposition": {
+      "kind": "open-question",
+      "state": "preparing",
+      "target_digest": "cd5a4bacbe13d1b9d9d5d5e4c527bb7d7a628c00eb29bd82f12c78a8affac005",
+      "source": {
+        "revision": "2446be9f51ccffe6ae117ede57a46db389eb2a64",
+        "path": "README.md",
+        "sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9",
+        "authors": [
+          "Luís M. S. Russo"
+        ],
+        "locator": "§10, Limitations and open questions, item 2, final clause (printed p. 20), arXiv v1",
+        "prior_credit": "Luís M. S. Russo poses the odd-size existence question and supplies the Heap recursion, the parking criterion in Theorem 18 and the general endpoint upper bound in Proposition 21. Definition 22 and Theorem 23 give the even construction, its proof for multiples of four, and bounded checks for the even orbit condition. Remark 25.3 reports bounded evidence with cyclic lower schedules. The Lean4Human residue-two registration formalizes the statement of the neighboring §10 item 1 for the prescribed even construction, including size two."
+      },
+      "reading": {
+        "en": {
+          "statement": "Russo’s final clause reads “whether other lower levels make the largest attainable arrangement reachable for odd n is open.” Here the lower-level schedules may be chosen for each size.\n\nProve that for every odd $n\\ge3$ there is a fixed schedule at each level for which $\\mathrm{HEAP}(n)$, started at $[1,2,\\ldots,n]$, emits each of the $n!$ permutations exactly once, consecutive outputs differ by one position swap, and the array below is both the last output and the final array. Prove that this is the lexicographically greatest endpoint among all enumerations that start at the identity, emit each permutation exactly once and make one position swap between consecutive outputs.\n\n$a_n^*=[n,n-1,\\ldots,2,1]$ if $n\\equiv3\\pmod4$, and $a_n^*=[n,n-1,\\ldots,3,1,2]$ if $n\\equiv1\\pmod4$.\n\nFor each such $n$, require the same witness family to satisfy all of the following conditions.\n\n1. Put $r=n-1$. At $r=2$ use the unique swap. At $r\\ge4$ use Russo’s Definition 22 for the even lower sweep. Use Definition 3 at levels $2,\\ldots,r-2$. At level $r-1$, after the initial item $r-1$, require parking order $(1,\\ldots,r-2)$ when $r\\equiv0\\pmod4$ and $(1,\\ldots,m,2m,2m-1,\\ldots,m+1)$ when $r\\equiv2\\pmod4$, where $m=(r-2)/2$. The actual lower net $U$ at the odd top fixes $n$ and satisfies $U|_{[r]}=T_r$.\n2. For $r\\ge4$, let $V$ be the actual net at level $r-1$, extended to fix $r$. The parking list at the even top has item $(V^{-r}T_r)^i(r)$ at index $i$ for each $0\\le i<r$, in both even residue classes.\n3. Show that $Z=U^{-n}T_n$ is $(1\\ n\\ n-1\\ \\cdots\\ 2)$ when $n\\equiv3\\pmod4$ and $(1\\ 2\\ n\\ n-1\\ \\cdots\\ 3)$ when $n\\equiv1\\pmod4$. Reading from $n$ gives the parking lists including the initial block as $(n,n-1,\\ldots,2,1)$ and $(n,n-1,\\ldots,3,1,2)$. Thus $e_i=a_n^*(i+1)$ for $0\\le i<n$.\n4. For every $1\\le i<n$, the physical partner at the odd top is $s_n(i)=U^i(e_i)$. The swap exchanges positions $s_n(i)$ and $n$. For every pair of consecutive outputs, the recorded swap at that step is a pair of positions $(p,q)$ with $p<q$ and transforms the earlier array into the later one.",
+          "title": "Extremal Heap-type permutation sweeps at odd sizes",
+          "value": "The target specifies a witness for every odd size at least three. It uses an extremal even sweep as the lower schedule and gives the odd top parking order and actual swap partners in both residue classes. It asks for exact coverage, the last and terminal arrays, and a bound on the endpoint of every single-swap enumeration from the identity. The Lean file defines the proposition for formal proof."
+        },
+        "zh": {
+          "statement": "Russo 在原文中问，能否通过另选下层调度，在奇数规模达到所能达到的最大数组。对每个规模均可另选一族调度。\n\n证明对每个奇数 $n\\ge 3$，都存在一族固定的逐层调度，使从 $[1,2,\\ldots,n]$ 开始的 $\\mathrm{HEAP}(n)$ 恰好输出所有 $n!$ 个排列各一次，相邻输出相差一次位置交换，并以下式为最后一次输出和最终数组。证明这个数组是所有同样从恒等数组出发、将每个排列输出恰一次且相邻输出相差一次位置交换的枚举所能达到的字典序最大终点。\n\n$a_n^*=[n,n-1,\\ldots,2,1]$ 若 $n\\equiv3\\pmod4$，而 $a_n^*=[n,n-1,\\ldots,3,1,2]$ 若 $n\\equiv1\\pmod4$。\n\n对每个这样的 $n$，要求同一族见证调度同时满足以下条件。\n\n1. 取 $r=n-1$。在 $r=2$ 时使用唯一的一次位置交换。对于 $r\\ge4$，偶数下层采用 Russo 的 Definition 22。在层 $2,\\ldots,r-2$ 使用 Definition 3。在层 $r-1$，初始停车项为 $r-1$，此后按 $(1,\\ldots,r-2)$ 停车（$r\\equiv0\\pmod4$），或按 $(1,\\ldots,m,2m,2m-1,\\ldots,m+1)$ 停车（$r\\equiv2\\pmod4$），其中 $m=(r-2)/2$。奇数顶层的实际下层净状态 $U$ 固定 $n$，且 $U|_{[r]}=T_r$。\n2. 当 $r\\ge4$ 时，令 $V$ 为第 $r-1$ 层的实际净状态，并延拓为固定 $r$。在两个偶数同余情形中，偶数顶层停车列表的第 $i$ 项均为 $(V^{-r}T_r)^i(r)$，其中 $0\\le i<r$。\n3. 证明 $Z=U^{-n}T_n$ 的循环为 $(1\\ n\\ n-1\\ \\cdots\\ 2)$（$n\\equiv3\\pmod4$）或 $(1\\ 2\\ n\\ n-1\\ \\cdots\\ 3)$（$n\\equiv1\\pmod4$）。从 $n$ 开始读这两个循环可给出含初始块的停车列表 $(n,n-1,\\ldots,2,1)$ 或 $(n,n-1,\\ldots,3,1,2)$。即 $e_i=a_n^*(i+1)$，其中 $0\\le i<n$。\n4. 对每个 $1\\le i<n$，奇数顶层的物理交换伙伴为 $s_n(i)=U^i(e_i)$，该次交换作用在位置 $s_n(i)$ 与 $n$ 上。对每一对相邻输出，该步记录的交换为满足 $p<q$ 的位置对 $(p,q)$，并把前一个数组变为后一个数组。",
+          "title": "奇数规模的极值 Heap 型排列枚举",
+          "value": "目标为每个至少为三的奇数规模指定一族见证调度。它选用达到极值的偶数枚举作为下层，给出两类奇数同余情形的顶层停车顺序和实际交换伙伴。目标要求精确覆盖全部排列，确立最后输出和最终数组，并给出从恒等数组出发的任意单交换枚举的终点上界。Lean 文件定义待形式证明的命题。"
+        }
+      }
+    }
+  }
 }
