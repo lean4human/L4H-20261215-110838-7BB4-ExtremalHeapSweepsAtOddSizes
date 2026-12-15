@@ -1,0 +1,159 @@
+{
+  "clauses": [
+    {
+      "excerpt": "Russo’s final clause reads “whether other lower levels make the largest attainable arrangement reachable for odd n is open.” Here the lower-level schedules may be chosen for each size.\n\nProve that for every odd $n\\ge3$ there is a fixed schedule at each level for which $\\mathrm{HEAP}(n)$, started at $[1,2,\\ldots,n]$, emits each of the $n!$ permutations exactly once, consecutive outputs differ by one position swap, and the array below is both the last output and the final array. Prove that this is the lexicographically greatest endpoint among all enumerations that start at the identity, emit each permutation exactly once and make one position swap between consecutive outputs.",
+      "id": "odd-size-quantifiers",
+      "lean_fragment": "def wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (hn : 3 ≤ n), n % 2 = 1 →\n    let top : Fin n := ⟨n - 1, by omega⟩\n    ∃ s : RussoOddSchedule n, ∃ final : Equiv.Perm (Fin n),\n      let out := russoOddArrays s top.val\n      let lower := russoOddNet s (n - 2)\n      let quotient := final.symm.trans (lower.symm ^ n)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Each level $k\\ge2$ has a fixed list of $k-1$ physical partners in $[k-1]$. A call runs $\\mathrm{HEAP}(k-1)$, then for each partner in order swaps it with position $k$ and runs $\\mathrm{HEAP}(k-1)$ again. $\\mathrm{HEAP}(1)$ emits the current full array. The same list is reused in every call at its level.",
+      "id": "fixed-rows-and-recursion",
+      "lean_fragment": "abbrev RussoOddSchedule (n : ℕ) := ℕ → List (Fin n)\n\ndef RussoOddLegal {n : ℕ} (s : RussoOddSchedule n) : Prop :=\n  ∀ top : Fin n, 0 < top.val →\n    (s top.val).length = top.val ∧ ∀ p ∈ s top.val, p.val < top.val\n\n/-- The swaps in one recursive call on positions zero through the given top. -/\ndef russoOddSwapWord {n : ℕ} (s : RussoOddSchedule n) : ℕ → List (Fin n × Fin n)\n  | 0 => []\n  | k + 1 =>\n      if h : k + 1 < n then\n        let lower := russoOddSwapWord s k\n        lower ++ (s (k + 1)).flatMap (fun p => (p, ⟨k + 1, h⟩) :: lower)\n      else []",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Use positions and initial item labels $[k]=\\{1,\\ldots,k\\}$. A state maps each initial item to its current position and the array is its inverse. The composition $FG$ applies $G$ first. Write $T_k=(a_k^*)^{-1}$. At even sizes, $a_k^*$ is reversal when $k\\equiv2\\pmod4$ and reversal with its last two entries exchanged when $k\\equiv0\\pmod4$.",
+      "id": "state-array-and-net",
+      "lean_fragment": "def russoOddPerformSwap {n : ℕ} (state : Equiv.Perm (Fin n)) (pq : Fin n × Fin n) :\n    Equiv.Perm (Fin n) :=\n  state.trans (Equiv.swap pq.1 pq.2)\n\ndef russoOddScanStates {n : ℕ} :\n    Equiv.Perm (Fin n) → List (Fin n × Fin n) → List (Equiv.Perm (Fin n))\n  | state, [] => [state]\n  | state, pq :: rest => state :: russoOddScanStates (russoOddPerformSwap state pq) rest\n\ndef russoOddArrays {n : ℕ} (s : RussoOddSchedule n) (top : ℕ) : List (Equiv.Perm (Fin n)) :=\n  (russoOddScanStates (Equiv.refl (Fin n)) (russoOddSwapWord s top)).map (fun state => state.symm)\n\ndef russoOddNet {n : ℕ} (s : RussoOddSchedule n) (top : ℕ) : Equiv.Perm (Fin n) :=\n  (russoOddSwapWord s top).foldl russoOddPerformSwap (Equiv.refl (Fin n))",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "At level $k$, let $C$ be the net state of one full call at the level below, extended to fix $k$. The parked item $e_i$ is the initial item at position $k$ at the start of block $i$, with blocks numbered from zero and $e_0=k$. A valid schedule gives distinct parked items.",
+      "id": "block-starts-and-parking",
+      "lean_fragment": "def russoOddBlockStarts {n : ℕ} (lower : Equiv.Perm (Fin n)) (top : Fin n) :\n    Equiv.Perm (Fin n) → List (Fin n) → List (Equiv.Perm (Fin n))\n  | state, [] => [state]\n  | state, p :: rest =>\n      state :: russoOddBlockStarts lower top (russoOddPerformSwap (state.trans lower) (p, top)) rest\n\n/-- Parked items include the initial item at the top position. -/\ndef russoOddParking {n : ℕ} (s : RussoOddSchedule n) (top : Fin n) : List ℕ :=\n  (russoOddBlockStarts (russoOddNet s (top.val - 1)) top (Equiv.refl (Fin n)) (s top.val)).map\n    (fun state => (state.symm top).val)",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "1. Put $r=n-1$. At $r=2$ use the unique swap. At $r\\ge4$ use Russo’s Definition 22 for the even lower sweep. Use Definition 3 at levels $2,\\ldots,r-2$.",
+      "id": "cyclic-prefix-and-size-two",
+      "lean_fragment": "RussoOddLegal s ∧\n      (∀ k : ℕ, 1 ≤ k → k + 4 ≤ n → (s k).map Fin.val = russoOddCyclicPartners k) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "At level $r-1$, after the initial item $r-1$, require parking order $(1,\\ldots,r-2)$ when $r\\equiv0\\pmod4$ and $(1,\\ldots,m,2m,2m-1,\\ldots,m+1)$ when $r\\equiv2\\pmod4$, where $m=(r-2)/2$.",
+      "id": "even-penultimate-parking",
+      "lean_fragment": "(∀ h : 5 ≤ n, russoOddParking s ⟨n - 3, by omega⟩ = russoOddEvenPenultimateParking (n - 1)) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "The actual lower net $U$ at the odd top fixes $n$ and satisfies $U|_{[r]}=T_r$.",
+      "id": "actual-even-lower-net",
+      "lean_fragment": "(∀ x : Fin n, (lower.symm x).val =\n        if x.val = top.val then x.val else russoOddExtremalArrayValue (n - 1) x.val) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "2. For $r\\ge4$, let $V$ be the actual net at level $r-1$, extended to fix $r$. The parking list at the even top has item $(V^{-r}T_r)^i(r)$ at index $i$ for each $0\\le i<r$, in both even residue classes.",
+      "id": "even-top-orbit",
+      "lean_fragment": "(∀ h : 5 ≤ n,\n        let evenTop : Fin n := ⟨n - 2, by omega⟩\n        let evenQuotient := lower.trans ((russoOddNet s (n - 3)).symm ^ (n - 1))\n        russoOddParking s evenTop =\n          (List.range (n - 1)).map (fun i => ((evenQuotient ^ i) evenTop).val)) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "3. Show that $Z=U^{-n}T_n$ is $(1\\ n\\ n-1\\ \\cdots\\ 2)$ when $n\\equiv3\\pmod4$ and $(1\\ 2\\ n\\ n-1\\ \\cdots\\ 3)$ when $n\\equiv1\\pmod4$.",
+      "id": "odd-quotient-cycles",
+      "lean_fragment": "(∀ x : Fin n, (quotient x).val = russoOddQuotientValue n x.val) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Reading from $n$ gives the parking lists including the initial block as $(n,n-1,\\ldots,2,1)$ and $(n,n-1,\\ldots,3,1,2)$. Thus $e_i=a_n^*(i+1)$ for $0\\le i<n$.",
+      "id": "odd-top-parking",
+      "lean_fragment": "russoOddParking s top = (List.range n).map (russoOddExtremalArrayValue n) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "4. For every $1\\le i<n$, the physical partner at the odd top is $s_n(i)=U^i(e_i)$. The swap exchanges positions $s_n(i)$ and $n$.",
+      "id": "top-physical-partners",
+      "lean_fragment": "(∀ i : Fin n, 0 < i.val →\n        (s top.val)[i.val - 1]? = some ((lower ^ i.val) (final i))) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "for which $\\mathrm{HEAP}(n)$, started at $[1,2,\\ldots,n]$, emits each of the $n!$ permutations exactly once, consecutive outputs differ by one position swap",
+      "id": "complete-single-swap-sweep",
+      "lean_fragment": "RussoOddSingleSwapSweep out ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "For every pair of consecutive outputs, the recorded swap at that step is a pair of positions $(p,q)$ with $p<q$ and transforms the earlier array into the later one.",
+      "id": "recorded-adjacency",
+      "lean_fragment": "(∀ i : ℕ, i + 1 < out.length →\n        ∃ a b : Equiv.Perm (Fin n), ∃ p q : Fin n,\n          out[i]? = some a ∧ out[i + 1]? = some b ∧\n          (russoOddSwapWord s top.val)[i]? = some (p, q) ∧ p.val < q.val ∧\n          b = (Equiv.swap p q).trans a) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "and the array below is both the last output and the final array. Prove that this is the lexicographically greatest endpoint among all enumerations that start at the identity, emit each permutation exactly once and make one position swap between consecutive outputs.\n\n$a_n^*=[n,n-1,\\ldots,2,1]$ if $n\\equiv3\\pmod4$, and $a_n^*=[n,n-1,\\ldots,3,1,2]$ if $n\\equiv1\\pmod4$.",
+      "id": "last-output-and-terminal-array",
+      "lean_fragment": "out.getLast? = some final ∧\n      (russoOddNet s top.val).symm = final ∧\n      (∀ x : Fin n, (final x).val = russoOddExtremalArrayValue n x.val) ∧",
+      "source": "README.md"
+    },
+    {
+      "excerpt": "Prove that this is the lexicographically greatest endpoint among all enumerations that start at the identity, emit each permutation exactly once and make one position swap between consecutive outputs.",
+      "id": "global-lexicographic-maximum",
+      "lean_fragment": "∀ other : List (Equiv.Perm (Fin n)), ∀ last : Equiv.Perm (Fin n),\n        RussoOddSingleSwapSweep other → other.getLast? = some last → RussoOddLexLE last final",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "open-question",
+  "producer_operation": "site-publication-2446be9f51ccffe6ae117ede57a46db389eb2a64",
+  "reading": {
+    "en": {
+      "contribution": "The target chooses an extremal even sweep for the lower call and gives the odd parking order and the actual top swap partners in both odd residue classes. It requires exact permutation coverage, identifies the last emission and the final array, and compares that endpoint with every single-swap enumeration from the identity. The Lean file states the proposition for formal proof.",
+      "credit": "Luís M. S. Russo posed the question and developed the recursion, the parking criterion, the parity bound and the even schedule. His paper proves the even orbit condition for multiples of four and reports bounded checks in the other even class and for odd sizes with cyclic lower schedules. The fixed residue-two dossier provides the unbounded even orbit argument used here. The separate Lean4Human registration covers that even subquestion.",
+      "motivation": "The parity of a full single-swap enumeration determines the greatest possible final array. The odd-size question asks whether a Heap-type recursion can reach that array when its lower schedules may be chosen for the size in question.",
+      "statement": "Russo’s final clause reads “whether other lower levels make the largest attainable arrangement reachable for odd n is open.” Here the lower-level schedules may be chosen for each size.\n\nProve that for every odd $n\\ge3$ there is a fixed schedule at each level for which $\\mathrm{HEAP}(n)$, started at $[1,2,\\ldots,n]$, emits each of the $n!$ permutations exactly once, consecutive outputs differ by one position swap, and the array below is both the last output and the final array. Prove that this is the lexicographically greatest endpoint among all enumerations that start at the identity, emit each permutation exactly once and make one position swap between consecutive outputs.\n\n$a_n^*=[n,n-1,\\ldots,2,1]$ if $n\\equiv3\\pmod4$, and $a_n^*=[n,n-1,\\ldots,3,1,2]$ if $n\\equiv1\\pmod4$.\n\nFor each such $n$, require the same witness family to satisfy all of the following conditions.\n\n1. Put $r=n-1$. At $r=2$ use the unique swap. At $r\\ge4$ use Russo’s Definition 22 for the even lower sweep. Use Definition 3 at levels $2,\\ldots,r-2$. At level $r-1$, after the initial item $r-1$, require parking order $(1,\\ldots,r-2)$ when $r\\equiv0\\pmod4$ and $(1,\\ldots,m,2m,2m-1,\\ldots,m+1)$ when $r\\equiv2\\pmod4$, where $m=(r-2)/2$. The actual lower net $U$ at the odd top fixes $n$ and satisfies $U|_{[r]}=T_r$.\n2. For $r\\ge4$, let $V$ be the actual net at level $r-1$, extended to fix $r$. The parking list at the even top has item $(V^{-r}T_r)^i(r)$ at index $i$ for each $0\\le i<r$, in both even residue classes.\n3. Show that $Z=U^{-n}T_n$ is $(1\\ n\\ n-1\\ \\cdots\\ 2)$ when $n\\equiv3\\pmod4$ and $(1\\ 2\\ n\\ n-1\\ \\cdots\\ 3)$ when $n\\equiv1\\pmod4$. Reading from $n$ gives the parking lists including the initial block as $(n,n-1,\\ldots,2,1)$ and $(n,n-1,\\ldots,3,1,2)$. Thus $e_i=a_n^*(i+1)$ for $0\\le i<n$.\n4. For every $1\\le i<n$, the physical partner at the odd top is $s_n(i)=U^i(e_i)$. The swap exchanges positions $s_n(i)$ and $n$. For every pair of consecutive outputs, the recorded swap at that step is a pair of positions $(p,q)$ with $p<q$ and transforms the earlier array into the later one.",
+      "title": "Extremal Heap-type permutation sweeps at odd sizes"
+    },
+    "zh": {
+      "contribution": "目标选取达到极值的偶数枚举作为下层，给出两类奇数同余情形的停车顺序和实际顶层交换伙伴。目标要求恰好枚举所有排列，确定最后输出和最终数组，并将该终点与任意从恒等数组出发的单交换枚举的终点比较。Lean 文件给出待形式证明的命题。",
+      "credit": "Luís M. S. Russo 提出问题，并给出递归规则、停车判据、奇偶性上界及偶数规模调度。原文证明了四的倍数规模的偶数轨道条件，并对另一类偶数规模及采用循环下层的奇数规模作了有限核对。固定的模四余二证据档案给出此处所用的无界偶数轨道论证。Lean4Human 的相关独立条目登记了该偶数子问题。",
+      "motivation": "完整的单交换排列枚举具有确定的终点奇偶性，由此可以求得字典序最大的可能终点。奇数规模的问题是，能否针对每个规模另选下层调度，使 Heap 型递归达到这个终点。",
+      "statement": "Russo 在原文中问，能否通过另选下层调度，在奇数规模达到所能达到的最大数组。对每个规模均可另选一族调度。\n\n证明对每个奇数 $n\\ge 3$，都存在一族固定的逐层调度，使从 $[1,2,\\ldots,n]$ 开始的 $\\mathrm{HEAP}(n)$ 恰好输出所有 $n!$ 个排列各一次，相邻输出相差一次位置交换，并以下式为最后一次输出和最终数组。证明这个数组是所有同样从恒等数组出发、将每个排列输出恰一次且相邻输出相差一次位置交换的枚举所能达到的字典序最大终点。\n\n$a_n^*=[n,n-1,\\ldots,2,1]$ 若 $n\\equiv3\\pmod4$，而 $a_n^*=[n,n-1,\\ldots,3,1,2]$ 若 $n\\equiv1\\pmod4$。\n\n对每个这样的 $n$，要求同一族见证调度同时满足以下条件。\n\n1. 取 $r=n-1$。在 $r=2$ 时使用唯一的一次位置交换。对于 $r\\ge4$，偶数下层采用 Russo 的 Definition 22。在层 $2,\\ldots,r-2$ 使用 Definition 3。在层 $r-1$，初始停车项为 $r-1$，此后按 $(1,\\ldots,r-2)$ 停车（$r\\equiv0\\pmod4$），或按 $(1,\\ldots,m,2m,2m-1,\\ldots,m+1)$ 停车（$r\\equiv2\\pmod4$），其中 $m=(r-2)/2$。奇数顶层的实际下层净状态 $U$ 固定 $n$，且 $U|_{[r]}=T_r$。\n2. 当 $r\\ge4$ 时，令 $V$ 为第 $r-1$ 层的实际净状态，并延拓为固定 $r$。在两个偶数同余情形中，偶数顶层停车列表的第 $i$ 项均为 $(V^{-r}T_r)^i(r)$，其中 $0\\le i<r$。\n3. 证明 $Z=U^{-n}T_n$ 的循环为 $(1\\ n\\ n-1\\ \\cdots\\ 2)$（$n\\equiv3\\pmod4$）或 $(1\\ 2\\ n\\ n-1\\ \\cdots\\ 3)$（$n\\equiv1\\pmod4$）。从 $n$ 开始读这两个循环可给出含初始块的停车列表 $(n,n-1,\\ldots,2,1)$ 或 $(n,n-1,\\ldots,3,1,2)$。即 $e_i=a_n^*(i+1)$，其中 $0\\le i<n$。\n4. 对每个 $1\\le i<n$，奇数顶层的物理交换伙伴为 $s_n(i)=U^i(e_i)$，该次交换作用在位置 $s_n(i)$ 与 $n$ 上。对每一对相邻输出，该步记录的交换为满足 $p<q$ 的位置对 $(p,q)$，并把前一个数组变为后一个数组。",
+      "title": "奇数规模的极值 Heap 型排列枚举"
+    }
+  },
+  "repository": "lean4human/L4H-20261215-110838-7BB4-ExtremalHeapSweepsAtOddSizes",
+  "review_scope": {
+    "boundary_cases": "For n=3 the unique size-two row gives U=(1 2) and the first odd orbit. At n=5 the even quotient is T₄=(1 3 2 4), then the size-five quotient is (1 2 5 4 3). At n=7 the even residue-two first-return argument starts at r=6. Size one is the emitting base call.",
+    "correspondence": {
+      "conclusion": "The existential witness emits each permutation once by recorded swaps and reaches the parity-maximal endpoint. Its even and odd parking conditions, literal quotient and actual partners all hold for that same witness.",
+      "correspondence": "The exact payload’s English statement and assumptions occur in the staged README. Its decoded Lean bytes equal the staged Target.lean and the review digest. The Simplified Chinese statement retains the qualifiers, both endpoint formulas, the even penultimate orders, the orbit exponent and factor order, both oriented odd cycles and the positive power for the physical partner. It also retains the initial block, terminal inversion and unrestricted lexicographic comparison.",
+      "definitions": "The frozen manuscript uses Russo’s fixed physical partner rows, one-based item-to-position states, inverse arrays, right-to-left composition and initial-inclusive parking. The target uses the same constructions in zero-based Fin n.",
+      "hypotheses": "For every odd n≥3 the family may be chosen for n. Rows must be legal throughout. The explicit witness fixes the cyclic prefix and adopts Definition 22 at the even size r=n−1, with a forced size-two lower call at n=3.",
+      "reviewer": "site-review-oqXGoiotwDvJAPic0UfJotpm_ZJ1QJAqovL432e6KYQ",
+      "scope": "The registered original question is the last clause of item 2. The literal schedule, parking, recorded swaps and extremal comparisons exhibit its constructive answer. Item 1 and the fixed-cyclic part of item 2 provide context. Item 3 concerns classification.",
+      "source_statement": "Luís M. S. Russo, Heap-type permutation generation with a prescribed final arrangement, arXiv:2611.22780v1, §10 item 2, printed p. 20. The final clause reads “whether other lower levels make the largest attainable arrangement reachable for odd n is open.”"
+    },
+    "dependencies": "Russo §2.8, §3.1, Definition 3, Theorem 6, Corollary 8, Lemmas 14–15, Theorem 18, Proposition 21, Definition 22 and Theorem 23. The even residue-two first-return proof is checked against the fixed dossier. The 0C0E registration is supporting context for §10 item 1, with a distinct even domain and a staged unproved public receipt.",
+    "domains": "Sizes are natural numbers. Positions and item labels are Fin n. All used top indices, including n−3 when n≥5, are in bounds. All outputs, states and competitor endpoints are permutations. Inactive list rows have no effect.",
+    "nonvacuity": "Both infinite odd residue classes admit the specified witness. Theorem 18 constructs the rows from all required full parking orders. Direct physical recursion cross-checks complete sweeps at sizes 3, 5 and 7. Bounded net and parking checks through 101 corroborate the uniform cycle argument.",
+    "preparer": "site-publication-2446be9f51ccffe6ae117ede57a46db389eb2a64",
+    "reviewer": "site-review-oqXGoiotwDvJAPic0UfJotpm_ZJ1QJAqovL432e6KYQ",
+    "source_sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9",
+    "target_digest": "cd5a4bacbe13d1b9d9d5d5e4c527bb7d7a628c00eb29bd82f12c78a8affac005"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Luís M. S. Russo"
+    ],
+    "locator": "§10, Limitations and open questions, item 2, final clause (printed p. 20), arXiv v1",
+    "path": "README.md",
+    "prior_credit": "Luís M. S. Russo poses the odd-size existence question and supplies the Heap recursion, the parking criterion in Theorem 18 and the general endpoint upper bound in Proposition 21. Definition 22 and Theorem 23 give the even construction, its proof for multiples of four, and bounded checks for the even orbit condition. Remark 25.3 reports bounded evidence with cyclic lower schedules. The Lean4Human residue-two registration formalizes the statement of the neighboring §10 item 1 for the prescribed even construction, including size two.",
+    "revision": "2446be9f51ccffe6ae117ede57a46db389eb2a64",
+    "sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9"
+  },
+  "source_digest": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9",
+  "sources": {
+    "README.md": {
+      "sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\n/-!\nRusso's odd-size extremal Heap sweeps\n\nProposition for arXiv:2611.22780v1, Section 10, item 2, final clause.\nPositions are zero-based. States send initial items to current positions.\n-/\n\n/-- A row indexed by its top position gives the physical swap partners in order. -/\nabbrev RussoOddSchedule (n : ℕ) := ℕ → List (Fin n)\n\ndef RussoOddLegal {n : ℕ} (s : RussoOddSchedule n) : Prop :=\n  ∀ top : Fin n, 0 < top.val →\n    (s top.val).length = top.val ∧ ∀ p ∈ s top.val, p.val < top.val\n\n/-- The swaps in one recursive call on positions zero through the given top. -/\ndef russoOddSwapWord {n : ℕ} (s : RussoOddSchedule n) : ℕ → List (Fin n × Fin n)\n  | 0 => []\n  | k + 1 =>\n      if h : k + 1 < n then\n        let lower := russoOddSwapWord s k\n        lower ++ (s (k + 1)).flatMap (fun p => (p, ⟨k + 1, h⟩) :: lower)\n      else []\n\ndef russoOddPerformSwap {n : ℕ} (state : Equiv.Perm (Fin n)) (pq : Fin n × Fin n) :\n    Equiv.Perm (Fin n) :=\n  state.trans (Equiv.swap pq.1 pq.2)\n\ndef russoOddScanStates {n : ℕ} :\n    Equiv.Perm (Fin n) → List (Fin n × Fin n) → List (Equiv.Perm (Fin n))\n  | state, [] => [state]\n  | state, pq :: rest => state :: russoOddScanStates (russoOddPerformSwap state pq) rest\n\ndef russoOddArrays {n : ℕ} (s : RussoOddSchedule n) (top : ℕ) : List (Equiv.Perm (Fin n)) :=\n  (russoOddScanStates (Equiv.refl (Fin n)) (russoOddSwapWord s top)).map (fun state => state.symm)\n\ndef russoOddNet {n : ℕ} (s : RussoOddSchedule n) (top : ℕ) : Equiv.Perm (Fin n) :=\n  (russoOddSwapWord s top).foldl russoOddPerformSwap (Equiv.refl (Fin n))\n\ndef russoOddBlockStarts {n : ℕ} (lower : Equiv.Perm (Fin n)) (top : Fin n) :\n    Equiv.Perm (Fin n) → List (Fin n) → List (Equiv.Perm (Fin n))\n  | state, [] => [state]\n  | state, p :: rest =>\n      state :: russoOddBlockStarts lower top (russoOddPerformSwap (state.trans lower) (p, top)) rest\n\n/-- Parked items include the initial item at the top position. -/\ndef russoOddParking {n : ℕ} (s : RussoOddSchedule n) (top : Fin n) : List ℕ :=\n  (russoOddBlockStarts (russoOddNet s (top.val - 1)) top (Equiv.refl (Fin n)) (s top.val)).map\n    (fun state => (state.symm top).val)\n\ndef russoOddExtremalArrayValue (size x : ℕ) : ℕ :=\n  if size % 4 = 0 ∨ size % 4 = 1 then\n    if x = size - 2 then 0 else if x = size - 1 then 1 else size - 1 - x\n  else\n    size - 1 - x\n\ndef russoOddQuotientValue (n x : ℕ) : ℕ :=\n  if n % 4 = 3 then\n    if x = 0 then n - 1 else x - 1\n  else\n    if x = 0 then 1 else if x = 1 then n - 1 else if x = 2 then 0 else x - 1\n\n/-- Definition 3 in zero-based numbering. -/\ndef russoOddCyclicPartners (top : ℕ) : List ℕ :=\n  (List.range top).map fun i =>\n    if top ≤ 1 ∨ (top + 1) % 2 = 1 then 0\n    else if i = 0 then top - 1 else if i + 1 = top then 0 else i\n\n/-- Definition 22's penultimate parking row for an even size at least four. -/\ndef russoOddEvenPenultimateParking (size : ℕ) : List ℕ :=\n  (size - 2) ::\n    (if size % 4 = 0 then List.range (size - 2)\n     else\n       let half := (size - 2) / 2\n       List.range half ++ (List.range half).map (fun i => size - 3 - i))\n\ndef RussoOddSingleSwapSweep {n : ℕ} (out : List (Equiv.Perm (Fin n))) : Prop :=\n  out.head? = some (Equiv.refl (Fin n)) ∧\n  out.length = n.factorial ∧ out.Nodup ∧ (∀ a : Equiv.Perm (Fin n), a ∈ out) ∧\n  ∀ i : ℕ, i + 1 < out.length →\n    ∃ a b : Equiv.Perm (Fin n), ∃ p q : Fin n,\n      p ≠ q ∧ out[i]? = some a ∧ out[i + 1]? = some b ∧\n      b = (Equiv.swap p q).trans a\n\ndef RussoOddLexLE {n : ℕ} (a b : Equiv.Perm (Fin n)) : Prop :=\n  a = b ∨\n    ∃ i : Fin n, (∀ j : Fin n, j.val < i.val → a j = b j) ∧ (a i).val < (b i).val\n\n/-- Source reachability with an explicit parking order and physical top partners. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (hn : 3 ≤ n), n % 2 = 1 →\n    let top : Fin n := ⟨n - 1, by omega⟩\n    ∃ s : RussoOddSchedule n, ∃ final : Equiv.Perm (Fin n),\n      let out := russoOddArrays s top.val\n      let lower := russoOddNet s (n - 2)\n      let quotient := final.symm.trans (lower.symm ^ n)\n      RussoOddLegal s ∧\n      (∀ k : ℕ, 1 ≤ k → k + 4 ≤ n → (s k).map Fin.val = russoOddCyclicPartners k) ∧\n      (∀ h : 5 ≤ n, russoOddParking s ⟨n - 3, by omega⟩ = russoOddEvenPenultimateParking (n - 1)) ∧\n      (∀ x : Fin n, (lower.symm x).val =\n        if x.val = top.val then x.val else russoOddExtremalArrayValue (n - 1) x.val) ∧\n      (∀ h : 5 ≤ n,\n        let evenTop : Fin n := ⟨n - 2, by omega⟩\n        let evenQuotient := lower.trans ((russoOddNet s (n - 3)).symm ^ (n - 1))\n        russoOddParking s evenTop =\n          (List.range (n - 1)).map (fun i => ((evenQuotient ^ i) evenTop).val)) ∧\n      (∀ x : Fin n, (quotient x).val = russoOddQuotientValue n x.val) ∧\n      russoOddParking s top = (List.range n).map (russoOddExtremalArrayValue n) ∧\n      (∀ i : Fin n, 0 < i.val →\n        (s top.val)[i.val - 1]? = some ((lower ^ i.val) (final i))) ∧\n      RussoOddSingleSwapSweep out ∧\n      (∀ i : ℕ, i + 1 < out.length →\n        ∃ a b : Equiv.Perm (Fin n), ∃ p q : Fin n,\n          out[i]? = some a ∧ out[i + 1]? = some b ∧\n          (russoOddSwapWord s top.val)[i]? = some (p, q) ∧ p.val < q.val ∧\n          b = (Equiv.swap p q).trans a) ∧\n      out.getLast? = some final ∧\n      (russoOddNet s top.val).symm = final ∧\n      (∀ x : Fin n, (final x).val = russoOddExtremalArrayValue n x.val) ∧\n      ∀ other : List (Equiv.Perm (Fin n)), ∀ last : Equiv.Perm (Fin n),\n        RussoOddSingleSwapSweep other → other.getLast? = some last → RussoOddLexLE last final\n",
+    "state": "preparing",
+    "target_digest": "cd5a4bacbe13d1b9d9d5d5e4c527bb7d7a628c00eb29bd82f12c78a8affac005"
+  },
+  "target_id": "proposition"
+}
