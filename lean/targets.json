@@ -12,18 +12,6 @@
   "targets": {
     "proposition": {
       "kind": "open-question",
-      "state": "preparing",
-      "target_digest": "cd5a4bacbe13d1b9d9d5d5e4c527bb7d7a628c00eb29bd82f12c78a8affac005",
-      "source": {
-        "revision": "2446be9f51ccffe6ae117ede57a46db389eb2a64",
-        "path": "README.md",
-        "sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9",
-        "authors": [
-          "Luís M. S. Russo"
-        ],
-        "locator": "§10, Limitations and open questions, item 2, final clause (printed p. 20), arXiv v1",
-        "prior_credit": "Luís M. S. Russo poses the odd-size existence question and supplies the Heap recursion, the parking criterion in Theorem 18 and the general endpoint upper bound in Proposition 21. Definition 22 and Theorem 23 give the even construction, its proof for multiples of four, and bounded checks for the even orbit condition. Remark 25.3 reports bounded evidence with cyclic lower schedules. The Lean4Human residue-two registration formalizes the statement of the neighboring §10 item 1 for the prescribed even construction, including size two."
-      },
       "reading": {
         "en": {
           "statement": "Russo’s final clause reads “whether other lower levels make the largest attainable arrangement reachable for odd n is open.” Here the lower-level schedules may be chosen for each size.\n\nProve that for every odd $n\\ge3$ there is a fixed schedule at each level for which $\\mathrm{HEAP}(n)$, started at $[1,2,\\ldots,n]$, emits each of the $n!$ permutations exactly once, consecutive outputs differ by one position swap, and the array below is both the last output and the final array. Prove that this is the lexicographically greatest endpoint among all enumerations that start at the identity, emit each permutation exactly once and make one position swap between consecutive outputs.\n\n$a_n^*=[n,n-1,\\ldots,2,1]$ if $n\\equiv3\\pmod4$, and $a_n^*=[n,n-1,\\ldots,3,1,2]$ if $n\\equiv1\\pmod4$.\n\nFor each such $n$, require the same witness family to satisfy all of the following conditions.\n\n1. Put $r=n-1$. At $r=2$ use the unique swap. At $r\\ge4$ use Russo’s Definition 22 for the even lower sweep. Use Definition 3 at levels $2,\\ldots,r-2$. At level $r-1$, after the initial item $r-1$, require parking order $(1,\\ldots,r-2)$ when $r\\equiv0\\pmod4$ and $(1,\\ldots,m,2m,2m-1,\\ldots,m+1)$ when $r\\equiv2\\pmod4$, where $m=(r-2)/2$. The actual lower net $U$ at the odd top fixes $n$ and satisfies $U|_{[r]}=T_r$.\n2. For $r\\ge4$, let $V$ be the actual net at level $r-1$, extended to fix $r$. The parking list at the even top has item $(V^{-r}T_r)^i(r)$ at index $i$ for each $0\\le i<r$, in both even residue classes.\n3. Show that $Z=U^{-n}T_n$ is $(1\\ n\\ n-1\\ \\cdots\\ 2)$ when $n\\equiv3\\pmod4$ and $(1\\ 2\\ n\\ n-1\\ \\cdots\\ 3)$ when $n\\equiv1\\pmod4$. Reading from $n$ gives the parking lists including the initial block as $(n,n-1,\\ldots,2,1)$ and $(n,n-1,\\ldots,3,1,2)$. Thus $e_i=a_n^*(i+1)$ for $0\\le i<n$.\n4. For every $1\\le i<n$, the physical partner at the odd top is $s_n(i)=U^i(e_i)$. The swap exchanges positions $s_n(i)$ and $n$. For every pair of consecutive outputs, the recorded swap at that step is a pair of positions $(p,q)$ with $p<q$ and transforms the earlier array into the later one.",
@@ -35,7 +23,43 @@
           "title": "奇数规模的极值 Heap 型排列枚举",
           "value": "目标为每个至少为三的奇数规模指定一族见证调度。它选用达到极值的偶数枚举作为下层，给出两类奇数同余情形的顶层停车顺序和实际交换伙伴。目标要求精确覆盖全部排列，确立最后输出和最终数组，并给出从恒等数组出发的任意单交换枚举的终点上界。Lean 文件定义待形式证明的命题。"
         }
-      }
+      },
+      "review": {
+        "boundary_cases": "For n=3 the unique size-two row gives U=(1 2) and the first odd orbit. At n=5 the even quotient is T₄=(1 3 2 4), then the size-five quotient is (1 2 5 4 3). At n=7 the even residue-two first-return argument starts at r=6. Size one is the emitting base call.",
+        "correspondence": {
+          "conclusion": "The existential witness emits each permutation once by recorded swaps and reaches the parity-maximal endpoint. Its even and odd parking conditions, literal quotient and actual partners all hold for that same witness.",
+          "correspondence": "The exact payload’s English statement and assumptions occur in the staged README. Its decoded Lean bytes equal the staged Target.lean and the review digest. The Simplified Chinese statement retains the qualifiers, both endpoint formulas, the even penultimate orders, the orbit exponent and factor order, both oriented odd cycles and the positive power for the physical partner. It also retains the initial block, terminal inversion and unrestricted lexicographic comparison.",
+          "definitions": "The frozen manuscript uses Russo’s fixed physical partner rows, one-based item-to-position states, inverse arrays, right-to-left composition and initial-inclusive parking. The target uses the same constructions in zero-based Fin n.",
+          "hypotheses": "For every odd n≥3 the family may be chosen for n. Rows must be legal throughout. The explicit witness fixes the cyclic prefix and adopts Definition 22 at the even size r=n−1, with a forced size-two lower call at n=3.",
+          "reviewer": "site-review-oqXGoiotwDvJAPic0UfJotpm_ZJ1QJAqovL432e6KYQ",
+          "scope": "The registered original question is the last clause of item 2. The literal schedule, parking, recorded swaps and extremal comparisons exhibit its constructive answer. Item 1 and the fixed-cyclic part of item 2 provide context. Item 3 concerns classification.",
+          "source_statement": "Luís M. S. Russo, Heap-type permutation generation with a prescribed final arrangement, arXiv:2611.22780v1, §10 item 2, printed p. 20. The final clause reads “whether other lower levels make the largest attainable arrangement reachable for odd n is open.”"
+        },
+        "dependencies": "Russo §2.8, §3.1, Definition 3, Theorem 6, Corollary 8, Lemmas 14–15, Theorem 18, Proposition 21, Definition 22 and Theorem 23. The even residue-two first-return proof is checked against the fixed dossier. The 0C0E registration is supporting context for §10 item 1, with a distinct even domain and a staged unproved public receipt.",
+        "domains": "Sizes are natural numbers. Positions and item labels are Fin n. All used top indices, including n−3 when n≥5, are in bounds. All outputs, states and competitor endpoints are permutations. Inactive list rows have no effect.",
+        "evidence": {
+          "audit_sha256": "9ccd23b8e710e4eb3204a7ecb06ff323cd47e3df91590a54f8fca0e779463c28",
+          "owner_pull_request": 1,
+          "proposal_sha256": "7fc5720215fb52102f924497ca8a32c7498c8a163a5005e837f132b79eb50d63"
+        },
+        "nonvacuity": "Both infinite odd residue classes admit the specified witness. Theorem 18 constructs the rows from all required full parking orders. Direct physical recursion cross-checks complete sweeps at sizes 3, 5 and 7. Bounded net and parking checks through 101 corroborate the uniform cycle argument.",
+        "preparer": "site-publication-2446be9f51ccffe6ae117ede57a46db389eb2a64",
+        "reviewer": "site-review-oqXGoiotwDvJAPic0UfJotpm_ZJ1QJAqovL432e6KYQ",
+        "source_sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9",
+        "target_digest": "cd5a4bacbe13d1b9d9d5d5e4c527bb7d7a628c00eb29bd82f12c78a8affac005"
+      },
+      "source": {
+        "authors": [
+          "Luís M. S. Russo"
+        ],
+        "locator": "§10, Limitations and open questions, item 2, final clause (printed p. 20), arXiv v1",
+        "path": "README.md",
+        "prior_credit": "Luís M. S. Russo poses the odd-size existence question and supplies the Heap recursion, the parking criterion in Theorem 18 and the general endpoint upper bound in Proposition 21. Definition 22 and Theorem 23 give the even construction, its proof for multiples of four, and bounded checks for the even orbit condition. Remark 25.3 reports bounded evidence with cyclic lower schedules. The Lean4Human residue-two registration formalizes the statement of the neighboring §10 item 1 for the prescribed even construction, including size two.",
+        "revision": "2446be9f51ccffe6ae117ede57a46db389eb2a64",
+        "sha256": "bfac41594cac4a7ac13c8afd7dc1be811458ca4fb921b32288d8538d272743c9"
+      },
+      "state": "ready",
+      "target_digest": "cd5a4bacbe13d1b9d9d5d5e4c527bb7d7a628c00eb29bd82f12c78a8affac005"
     }
   }
 }
